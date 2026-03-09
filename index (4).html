@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShelbyVault — Decentralized Storage</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- BACKGROUND GRID -->
+  <div class="bg-grid"></div>
+  <div class="noise"></div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">ShelbyVault</span>
+    </div>
+    <div class="nav-right">
+      <div class="network-badge" id="networkBadge">
+        <span class="dot"></span> Shelbynet
+      </div>
+      <button class="btn-connect" id="connectBtn" onclick="connectWallet()">
+        Connect Wallet
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-tag">Powered by Aptos × Shelby Protocol</div>
+      <h1>Store. Retrieve.<br/><span class="accent">Own Your Data.</span></h1>
+      <p class="hero-sub">Decentralized hot storage — fast, censorship-resistant, and truly yours.</p>
+      <div class="wallet-info" id="walletInfo" style="display:none;">
+        <span class="wallet-addr" id="walletAddr"></span>
+        <div class="balances">
+          <span id="aptBalance">APT: —</span>
+          <span id="shdBalance">ShelbyUSD: —</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('upload', this)">⬆ Upload</button>
+      <button class="tab" onclick="switchTab('files', this)">📁 My Files</button>
+      <button class="tab" onclick="switchTab('download', this)">⬇ Download</button>
+      <button class="tab" onclick="switchTab('trade', this)">💹 Trade</button>
+    </div>
+
+    <!-- UPLOAD PANEL -->
+    <section class="panel" id="uploadPanel">
+      <div class="upload-zone" id="dropZone"
+        ondrop="handleDrop(event)"
+        ondragover="event.preventDefault(); this.classList.add('dragover')"
+        ondragleave="this.classList.remove('dragover')"
+        onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">⬡</div>
+        <p class="upload-title">Drop files here or click to browse</p>
+        <p class="upload-hint">Any file type • Auto-chunked & erasure coded</p>
+        <input type="file" id="fileInput" hidden multiple onchange="handleFileSelect(event)"/>
+      </div>
+
+      <div class="upload-queue" id="uploadQueue"></div>
+
+      <button class="btn-primary" id="uploadBtn" onclick="uploadFiles()" style="display:none;">
+        ⬡ Upload to Shelby Network
+      </button>
+    </section>
+
+    <!-- FILES PANEL -->
+    <section class="panel hidden" id="filesPanel">
+      <div class="panel-header">
+        <h2>Stored Files</h2>
+        <button class="btn-secondary" onclick="refreshFiles()">↻ Refresh</button>
+      </div>
+      <div class="files-grid" id="filesGrid">
+        <div class="empty-state">
+          <span>⬡</span>
+          <p>No files stored yet.<br/>Upload something to get started.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD PANEL -->
+    <section class="panel hidden" id="downloadPanel">
+      <h2>Retrieve a File</h2>
+      <p class="panel-desc">Enter a Shelby Blob ID to download your file from the network.</p>
+      <div class="input-group">
+        <input type="text" id="blobIdInput" placeholder="Enter Blob ID (e.g. 0xabc123...)" class="text-input"/>
+        <button class="btn-primary" onclick="downloadFile()">Retrieve</button>
+      </div>
+      <div id="downloadStatus"></div>
+    </section>
+
+    <!-- TRADE PANEL -->
+    <section class="panel hidden" id="tradePanel">
+      <h2>Trade ShelbyUSD</h2>
+      <p class="panel-desc">Swap APT ↔ ShelbyUSD tokens to pay for storage on the network.</p>
+
+      <div class="swap-card">
+        <div class="swap-header">
+          <span>Swap</span>
+          <span class="swap-rate" id="swapRate">1 APT ≈ 100 ShelbyUSD</span>
+        </div>
+
+        <div class="swap-from">
+          <label>From</label>
+          <div class="swap-row">
+            <select class="token-select" id="fromToken" onchange="updateSwapRate()">
+              <option value="APT">APT</option>
+              <option value="ShelbyUSD">ShelbyUSD</option>
+            </select>
+            <input type="number" id="fromAmount" class="amount-input" placeholder="0.00" oninput="calcSwap()"/>
+          </div>
+        </div>
+
+        <div class="swap-arrow" onclick="flipTokens()">⇅</div>
+
+        <div class="swap-to">
+          <label>To</label>
+          <div class="swap-row">
+            <select class="token-select" id="toToken" onchange="updateSwapRate()">
+              <option value="ShelbyUSD">ShelbyUSD</option>
+              <option value="APT">APT</option>
+            </select>
+            <input type="number" id="toAmount" class="amount-input" placeholder="0.00" readonly/>
+          </div>
+        </div>
+
+        <div class="swap-details">
+          <div class="swap-detail-row"><span>Network Fee</span><span>~0.001 APT</span></div>
+          <div class="swap-detail-row"><span>Slippage</span><span>0.5%</span></div>
+        </div>
+
+        <button class="btn-primary full-width" onclick="executeSwap()">Swap Tokens</button>
+      </div>
+
+      <div class="faucet-card">
+        <h3>🚰 Testnet Faucet</h3>
+        <p>Get free testnet tokens for development on Shelbynet.</p>
+        <div class="faucet-btns">
+          <button class="btn-secondary" onclick="faucetAPT()">Get APT</button>
+          <button class="btn-secondary" onclick="faucetSHD()">Get ShelbyUSD</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>ShelbyVault — Built on <a href="https://shelby.xyz" target="_blank">Shelby Protocol</a> × Aptos</span>
+    <span>Devnet • Not for production use</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
